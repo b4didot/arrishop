@@ -9,7 +9,7 @@ The repository initially contains only Git metadata. No existing application, sc
 ## Inputs and assumptions
 
 - Arrie Store is the confirmed website name, with `arrie.store` as the intended production domain. Keep the existing cream, peach, lilac, and green visual theme.
-- Products use an availability toggle, without quantity inventory or variants.
+- Products use an availability toggle without quantity inventory. Optional named, priced variants are authorized; existing products remain single-price until an admin opts in.
 - The total is the sum of item prices multiplied by quantities. No shipping fee, tax rule, or surcharge was specified; do not invent one. Confirm these before launch.
 - Customers provide name, email, phone, and delivery address. Use email/password authentication with email confirmation disabled, as requested by the user; registration logs in immediately.
 - Only administrators cancel orders in the initial workflow. Cancellation is available before completion and requires confirmation and an audit reason. It does not initiate a refund.
@@ -83,3 +83,5 @@ Implemented locally: explicit open dates with per-day capacity and calendar-day 
 Deployment is separate: apply migration 202610250001, configure the scheduled cleanup secrets, open delivery dates, deploy matching code, and run live staging acceptance. Existing tests and isolated fixture checks do not establish live integration readiness.
 
 Hosted database migration 202610250001 is applied and verified on the existing arrishop project. All original application data fields and counts were preserved. Website deployment, opened delivery dates, cleanup credentials, and strict delivery-date activation remain rollout steps. The rollout compatibility gate keeps the current live checkout working until then. Local tests: 32 passing.
+
+Optional variants milestone: implement admin name/price rows, shared six-photo galleries, explicit storefront option selection, independent cart lines, server-priced order snapshots and report aggregation. Preserve every existing field and timestamp in the additive migration. Local database, desktop/mobile browser and build checks precede hosted migration and deployment; the hosted database migration and original-value verification are complete. Application deployment follows.

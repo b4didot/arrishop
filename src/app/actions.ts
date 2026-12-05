@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { centavos, deliveryAddress, imageFile, password, quantity, safeNext, text, uuid } from "@/lib/validation";
 import { receiptImageFile, receiptUploadPaths } from "@/lib/receipt-validation";
 import { deliveryCarrier } from "@/lib/delivery";
-import type { ActionState } from "@/types";
+import type { ActionState, ProductVariant } from "@/types";
 
 function failure(error: unknown): ActionState {
   return { error: error instanceof Error ? error.message : "Something went wrong. Please try again." };
@@ -85,7 +85,7 @@ export async function addToCart(_: ActionState, form: FormData): Promise<ActionS
   await requireUser("/");
   try {
     const client = await createClient();
-    const { error } = await client.rpc("set_cart_item", { target_product: uuid(form.get("product_id")), desired_quantity: 1, add_to_existing: true });
+    const { error } = await client.rpc("set_cart_item", { target_product: uuid(form.get("product_id")), desired_quantity: 1, add_to_existing: true, selected_variant: String(form.get("variant_key") ?? "") });
     dbCheck(error); revalidatePath("/", "layout");
     return { success: "Added to your cart!" };
   } catch (error) { return failure(error); }
@@ -94,7 +94,7 @@ export async function updateCart(_: ActionState, form: FormData): Promise<Action
   await requireUser("/cart");
   try {
     const client = await createClient();
-    const { error } = await client.rpc("set_cart_item", { target_product: uuid(form.get("product_id")), desired_quantity: quantity(form.get("quantity"), true) });
+    const { error } = await client.rpc("set_cart_item", { target_product: uuid(form.get("product_id")), desired_quantity: quantity(form.get("quantity"), true), selected_variant: String(form.get("variant_key") ?? "") });
     dbCheck(error); revalidatePath("/", "layout");
     return { success: "Your cart is updated." };
   } catch (error) { return failure(error); }
@@ -140,9 +140,9 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
     const title = text(form, "title", "a product name", 120);
     const description = text(form, "description", "a description", 2000);
     const price = centavos(form.get("price"));
-    const paths: unknown = JSON.parse(text(form, "image_paths", "product photos", 2000));
+    const paths: unknown = JSON.parse(text(form, "image_paths", "product photos", 4000));
     const primary = text(form, "image_path", "a primary photo", 500);
-    if (!Array.isArray(paths) || paths.length < 1 || paths.length > 3 || new Set(paths).size !== paths.length || !paths.includes(primary) || paths.some((path) => typeof path !== "string")) throw new Error("Add one to three photos and choose a primary photo.");
+    if (!Array.isArray(paths) || paths.length < 1 || paths.length > 6 || new Set(paths).size !== paths.length || !paths.includes(primary) || paths.some((path) => typeof path !== "string")) throw new Error("Add one to six photos and choose a primary photo.");
     const { data: existing, error: readError } = await client.from("products").select("*").eq("id", id).maybeSingle();
     dbCheck(readError);
     if (Boolean(form.get("id")) !== Boolean(existing)) throw new Error("This product changed. Please refresh the page and try again.");
@@ -156,9 +156,20 @@ export async function saveProduct(_: ActionState, form: FormData): Promise<Actio
       await imageFile(image, "photo");
     }
     const countValue = String(form.get("item_count") ?? "1"); if (!/^\d{1,5}$/.test(countValue) || Number(countValue)<1 || Number(countValue)>10000) throw new Error("Item count must be a whole number from 1 to 10000.");
-    const values = { title, description, price_centavos: price, item_count: Number(countValue), out_of_stock: form.get("out_of_stock") === "on", image_path: primary, image_paths: paths };
+    // Omitted variants from older forms preserve the existing product configuration.
+    let variants: ProductVariant[] | undefined;
+    if (form.has("variants")) {
+      const drafts: unknown = JSON.parse(text(form, "variants", "variants", 20000));
+      if (!Array.isArray(drafts) || drafts.length > 20) throw new Error("Add up to 20 variants.");
+      variants = drafts.map(draft => {
+        if (!draft || typeof draft !== "object" || typeof draft.name !== "string" || !draft.name.trim() || draft.name.trim().length > 80) throw new Error("Each variant needs a name of up to 80 characters.");
+        return { id: uuid(draft.id), name: draft.name.trim(), price_centavos: centavos(draft.price) };
+      });
+      if (new Set(variants.map(v => v.id)).size !== variants.length || new Set(variants.map(v => v.name.toLowerCase())).size !== variants.length) throw new Error("Each variant must have a different name.");
+    }
+    const values = { ...(variants !== undefined ? { variants } : {}), title, description, price_centavos: price, item_count: Number(countValue), out_of_stock: form.get("out_of_stock") === "on", image_path: primary, image_paths: paths };
     const result = form.get("id") ? await client.from("products").update(values).eq("id", id).select("id").single() : await client.from("products").insert({ id, ...values }).select("id").single();
-    dbCheck(result.error); revalidatePath("/"); revalidatePath("/admin/products");
+    dbCheck(result.error); revalidatePath("/"); revalidatePath("/admin/products"); revalidatePath("/cart"); revalidatePath("/checkout");
     return { success: "Product saved." };
   } catch (error) {
     // Retain staged images on uncertain outcomes; never delete an image a save may have committed.

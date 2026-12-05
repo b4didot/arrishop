@@ -52,9 +52,10 @@ export function OrderContentForm({orderId,kind,items=[],entryKey}:{orderId:strin
   } catch(error) {return {error:(error as Error).message};}
  }
  function changeFiles(next:File[]) {setFiles(next);setEntry(crypto.randomUUID());setUploaded(new Map());}
- if(saved) return <p className="message success-message">Thank you! Your private review has been saved.</p>;
- return <ActionForm action={submit} submitLabel={kind==="review"?"Submit private review":"Send message"}>
+ if(saved) return <p className="message success-message">Thank you! Your review has been saved.</p>;
+ return <ActionForm action={submit} submitLabel={kind==="review"?"Submit review":"Send message"}>
  <input type="hidden" name="order_id" value={orderId}/><input type="hidden" name="kind" value={kind}/>
+ {kind==="review"&&<Field label="Star rating"><select name="rating" aria-label="Star rating" required defaultValue=""><option value="">Choose a rating</option>{[5,4,3,2,1].map(rating=><option key={rating} value={rating}>{rating} {rating===1?"star":"stars"}</option>)}</select></Field>}
  <Field label={kind==="review"?"Overall order feedback (optional)":"Message"}><textarea aria-label={kind==="review"?"Overall order feedback (optional)":"Message"} name="body" maxLength={kind==="review"?5000:3000} value={body} onChange={e=>setBody(e.currentTarget.value)} onInput={e=>setBody(e.currentTarget.value)}/></Field>
  {kind==="review" && unique.map(item=><Field key={item.product_id} label={`${item.title} (optional)`}><textarea aria-label={`${item.title} (optional)`} name={`item:${item.product_id}`} maxLength={3000} value={comments[item.product_id]??""} onChange={e=>{const value=e.currentTarget.value;setComments(current=>({...current,[item.product_id]:value}));}} onInput={e=>{const value=e.currentTarget.value;setComments(current=>({...current,[item.product_id]:value}));}}/></Field>)}
  <div className="media-picker"><label className="button button-outline">Choose photos<input className="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={e=>{const selected=Array.from(e.target.files??[]);e.target.value="";void add(selected);}}/></label>

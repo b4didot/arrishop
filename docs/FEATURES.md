@@ -27,7 +27,7 @@ Money displays in Philippine Peso and dates in Philippine local time. Excluded f
 ## Current behavior and limits
 
 - Empty/unavailable catalogs display an honest coming-soon state. No demo products, fake receipts, or fake authenticated sessions are created.
-- Cart quantities range from 1 to 99 per product, with up to 100 different products. Removing an archived/unavailable cart item remains possible.
+- Cart quantities range from 1 to 99 per product/variant, with up to 100 different cart lines. Removing an archived/unavailable cart item remains possible.
 - Checkout requires complete delivery details and a configured payment QR. It uses product prices from the database, ignores client totals, and clears the purchased cart atomically.
 - Checkout requires a carrier choice before the order is placed. J&T (JNT) adds a fixed ₱99 shipping line to the amount paid through the shop QR. Lalamove shipping is paid separately by the customer and is excluded from the shop payment total. The selected carrier and charge appear in customer and administrator order details.
 - Confirmation requires an actual received amount covering the order total. Underpayment must be rejected with a customer-visible explanation; receipt resubmission stays on the same order.
@@ -43,7 +43,7 @@ Money displays in Philippine Peso and dates in Philippine local time. Excluded f
 Build, TypeScript, local database tests, and guest browser tests pass. Real email delivery, signed uploads, and a full authenticated customer/admin journey on Supabase remain to be verified after external setup.
 
 
-Administrators can add, replace, or remove up to three product photos with immediate previews. Make primary chooses the storefront photo; Save product saves the selection. At least one photo is required. Customers click a photo to open a responsive viewer with side arrows and an X, without thumbnails. Keyboard arrows, Escape, and touch swipes work too.
+Administrators can add, replace, or remove up to six product photos with immediate previews. Make primary chooses the storefront photo; Save product saves the selection. At least one photo is required. Customers click a photo to open a responsive viewer with side arrows and an X, without thumbnails. Keyboard arrows, Escape, and touch swipes work too.
 
 The customer photo viewer uses the viewport without a cream card. Photos retain their proportions and have rounded corners directly against the dimmed backdrop. Compact arrows sit outside the photo's left and right edges, and X sits above its top-right corner. Space for the controls keeps them visible on mobile without covering the photo.
 
@@ -61,7 +61,7 @@ The mobile viewport does not scroll sideways on admin pages; wide order tables s
 - Delivery calendar at /admin/calendar: dates are closed until explicitly opened; each has a positive maximum order count. Default capacity starts at 10 and minimum lead time at two calendar days, measured in Asia/Manila. Defaults can be changed; each configured date retains its own capacity.
 - Checkout requires an open, non-full delivery date meeting lead time. Checkout itself does not reserve capacity. The first successfully submitted payment receipt reserves one slot immediately, including while awaiting review. Rejection and resubmission keep it. Only administrator cancellation releases it.
 - An unreserved order's delivery date can be changed before submitting payment evidence. Availability is checked again at submission; if the date filled since checkout, choose another before paying. Customers cannot move reserved orders. Administrators can assign an available date to a historical reserved order with no recorded date.
-- Completed orders accept one private review: optional overall text, optional comment per unique product, and zero to five photos total. No public review page or ratings are added.
+- Completed orders accept one review: a required 1-5 star rating, optional overall text, optional comment per unique product, and zero to five photos total. Admins may publish the rating, overall feedback and photos on /reviews; customer details and per-product comments stay private. Existing unrated reviews remain private.
 - Each order has a private customer/shop conversation, separate from payment rejection reasons. Each message allows text and/or up to three photos. Refresh messages retrieves replies; there are no read receipts, typing indicators, or notifications.
 - Review/message photos support JPG, PNG, and WebP up to 5 MB each; Take photo requests the phone's camera where supported. All photos remain private and server-decoded.
 - Chat becomes a read-only administrator archive at 10 days after completion. At 70 days after completion, messages and chat photos lose application access; the daily maintenance job physically deletes them, normally within the next 24 hours. Reviews and payment receipts have their own retention and are not deleted with chat.
@@ -93,3 +93,17 @@ Archiving hides an order from the default admin overview, list and report. Order
 Admin Products includes a Storefront order list with mobile-friendly up/down arrows. Each tap saves immediately for all customers. Archived products are omitted; out-of-stock products remain part of the lineup. Existing products retain the previous newest-first order on migration, new products append, and restored products retain their saved position. Product editing remains below this list.
 
 Administrator order controls use aligned disclosure arrows and compact 44-pixel rows, with consistent dividers and spacing when expanded.
+
+
+## Optional product variants
+
+- Admin Products supports up to 20 optional variants per product. Add variant creates a name and PHP price row; names must be distinct. Rename, reprice, or remove rows and Save product to commit them together with the product. Existing variants retain stable identities when edited. Removing a saved variant asks for confirmation. Item count and availability remain product-wide.
+- New and existing products can keep the original single-price flow. Nothing automatically converts existing products into variants or rewrites their prices. With variants, only their prices are offered to customers; the original single price is retained for returning to single-price selling. Removing all variants shows the single-price field for review before saving.
+- Each product keeps one storefront card and one shared gallery of up to six photos (5 MB each). No automatic assignment of photos to variants. The admin chooses the shared primary image.
+- Variant products show a From price, a labeled Choose an option selector containing every option and price, and the selected price. Add to cart is disabled until an option is explicitly selected. Success names the option added. Ordinary products keep one-click Add to cart.
+- Cart and checkout show the product and variant name together. Different variants use independent quantity/removal controls and current database prices. Checkout revalidates the selected option and snapshots its identity, combined product/variant title and price. Later product/variant edits cannot change existing orders.
+- Adding variants to an existing product makes its old unselected cart entries unavailable until the customer removes them and chooses an option. Removing a variant similarly blocks its stale cart entries; removal remains possible. No option is silently substituted. Changing only a price uses the current price at checkout, as with ordinary products.
+- The Order Report sums all variants into their parent product's quantity and count columns. When several variants occur in one order, count controls identify each line separately and preserve individual overrides. Private reviews remain one comment per parent product.
+
+
+The December 5 variant rollout also preserves the live review behavior that was absent from the Git checkout: Shop/Reviews navigation, /reviews, /admin/reviews publication controls with confirmation, rated order reviews, and review request/received notifications. Reviews are private by default; only administrators can publish rated reviews, and public queries never include names, order details or product comments. Existing live records and visibility are retained. Review photos use expiring signed links and the existing database visibility policy.

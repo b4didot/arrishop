@@ -47,10 +47,10 @@ export function OrderReport({orders,products,userId}:{orders:ReportOrder[];produ
   if(next<0||next>=ids.length)return;[ids[index],ids[next]]=[ids[next],ids[index]];
   setPrefs(current=>({...current,order:ids}));
  }
- function itemFor(order:ReportOrder,column:string){return order.order_items.find(i=>i.product_id===column.split(":")[0]);}
+ function itemsFor(order:ReportOrder,column:string){return order.order_items.filter(i=>i.product_id===column.split(":")[0]);}
  function value(order:ReportOrder,column:string):string|number {
-  if(column.endsWith(":qty"))return itemFor(order,column)?.quantity??0;
-  if(column.endsWith(":count")) {const item=itemFor(order,column);return item?(item.report_count??item.quantity*item.item_count):0;}
+  if(column.endsWith(":qty"))return itemsFor(order,column).reduce((sum,item)=>sum+item.quantity,0);
+  if(column.endsWith(":count")) {return itemsFor(order,column).reduce((sum,item)=>sum+(item.report_count??item.quantity*item.item_count),0);}
   switch(column) {case"date":return order.delivery_date??"";case"name":return order.customer_name;case"social":return order.customer_social_name;case"status":return statusLabels[order.status];case"address":return order.delivery_address;case"phone":return order.customer_phone;case"total":return order.total_centavos;default:return"";}
  }
  const filtered=orders.filter(order=>{
@@ -71,10 +71,10 @@ export function OrderReport({orders,products,userId}:{orders:ReportOrder[];produ
   if(column.id==="date")return deliveryDate(order.delivery_date);
   if(column.id==="total")return money(order.total_centavos);
   if(column.id.endsWith(":count")) {
-   const item=itemFor(order,column.id);if(!item)return "";
-   return <button type="button" className={`report-count ${item.report_count!==null?"overridden":""}`} aria-label={`Edit ${item.title} count for ${order.customer_name}, currently ${value(order,column.id)}`} onClick={()=>{setEditing({item,order});countDialog.current?.showModal();}}>{value(order,column.id)}{item.report_count!==null?" *":""}</button>;
+   const items=itemsFor(order,column.id);if(!items.length)return "";
+   return <div>{items.length>1&&<strong>Total: {value(order,column.id)}</strong>}{items.map(item=><div key={item.id}>{items.length>1&&<span className="small">{item.title}: </span>}<button type="button" className={`report-count ${item.report_count!==null?"overridden":""}`} aria-label={`Edit ${item.title} count for ${order.customer_name}, currently ${item.report_count??item.quantity*item.item_count}`} onClick={()=>{setEditing({item,order});countDialog.current?.showModal();}}>{item.report_count??item.quantity*item.item_count}{item.report_count!==null?" *":""}</button></div>)}</div>;
   }
-  if(column.id.endsWith(":qty"))return itemFor(order,column.id)?value(order,column.id):"";
+  if(column.id.endsWith(":qty"))return itemsFor(order,column.id).length?value(order,column.id):"";
   return value(order,column.id);
  }
  async function saveCount(state:ActionState,form:FormData) {const result=await saveReportCount(state,form);if(result.success)countDialog.current?.close();return result;}

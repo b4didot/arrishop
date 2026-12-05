@@ -275,3 +275,11 @@ img { max-width: 100%; }
 .storefront-move .form-fields { gap: 0; }
 .storefront-move .button { min-width: 44px; min-height: 44px; padding: 10px; }
 .storefront-move > .message { grid-column: 1 / -1; font-size: 12px; max-width: 150px; }
+
+.variant-editor { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.variant-row { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto; gap: 10px; align-items: end; }
+.product-variant-add { width: 100%; max-width: none; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.product-variant-add select { width: 100%; min-width: 0; }
+@media(max-width:560px) { .variant-row { grid-template-columns: minmax(0,1fr); } }
+
+.review-stars { color: #886023; letter-spacing: 2px; font-size: 22px; }

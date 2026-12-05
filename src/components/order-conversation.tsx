@@ -19,8 +19,8 @@ export async function OrderConversation({order,items,admin=false}:{order:Order;i
  {!archived && <OrderContentForm orderId={order.id} kind="message" entryKey={crypto.randomUUID()}/>}
  </>}
  </section>
- {(review || (order.status==="completed"&&!admin)) && <section className="panel"><h2>Private order review</h2><p className="small muted">Only you and shop administrators can see this feedback. All fields and photos are optional. Up to five photos for the whole order.</p>
- {review?<><p className="small muted">Submitted {dateTime(review.created_at)}</p>{review.overall && <p className="message-body">{review.overall}</p>}{[...new Map(items.map(i=>[i.product_id,i])).values()].map(item=>review.item_reviews[item.product_id]?<div key={item.product_id}><h3>{item.title}</h3><p className="message-body">{review.item_reviews[item.product_id]}</p></div>:null)}<Photos photos={review.photos}/></>:<OrderContentForm orderId={order.id} kind="review" items={items} entryKey={crypto.randomUUID()}/>}
+ {(review || (order.status==="completed"&&!admin)) && <section className="panel"><h2>Order review</h2><p className="small muted">Choose a star rating. Feedback and up to five photos are optional. The shop may share your rating, overall feedback and photos publicly. Personal details and product comments stay private.</p>
+ {review?<><p className="small muted">Submitted {dateTime(review.created_at)}</p>{review.rating != null && <p aria-label={`${review.rating} out of 5 stars`} className="review-stars">{"\u2605".repeat(review.rating)}{"\u2606".repeat(5-review.rating)}</p>}{review.overall && <p className="message-body">{review.overall}</p>}{[...new Map(items.map(i=>[i.product_id,i])).values()].map(item=>review.item_reviews[item.product_id]?<div key={item.product_id}><h3>{item.title}</h3><p className="message-body">{review.item_reviews[item.product_id]}</p></div>:null)}<Photos photos={review.photos}/></>:<OrderContentForm orderId={order.id} kind="review" items={items} entryKey={crypto.randomUUID()}/>}
  </section>}
  </>;
 }

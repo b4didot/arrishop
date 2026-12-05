@@ -75,8 +75,8 @@ export async function submitOrderContent(_: ActionState, form: FormData): Promis
   if(kind==="review") for(const [key,value] of form) {
    if(key.startsWith("item:")) { const product=uuid(key.slice(5)); if(typeof value!=="string" || value.trim().length>3000) throw new Error("Keep each product comment under 3000 characters."); comments[product]=value.trim(); }
   }
-  const {error}=await client.rpc("submit_order_content", {target_order:id,entry_id:entry,content_kind:kind,content:text(form,"body","your comment",kind==="review"?5000:3000,0),item_comments:comments,photos:paths});
-  check(error); refresh(id); return {success:kind==="review"?"Thank you! Your private review has been saved.":"Message sent."};
+  const {error}=await client.rpc("submit_order_content", {target_order:id,entry_id:entry,content_kind:kind,content:text(form,"body","your comment",kind==="review"?5000:3000,0),item_comments:comments,photos:paths,order_rating:kind==="review"?integer(form.get("rating"),1,5):null});
+  check(error); refresh(id); return {success:kind==="review"?"Thank you! Your review has been saved.":"Message sent."};
  } catch(error) {return fail(error);}
 }
 
@@ -100,5 +100,18 @@ export async function adminUpdateOrder(_:ActionState,form:FormData):Promise<Acti
   });
   check(error);refresh(id);
   return {success:kind==="archive"?(archive==="true"?"Order archived.":"Order restored."):"Order updated. The change is recorded in its history."};
+ }catch(error){return fail(error);}
+}
+
+
+export async function setReviewVisibility(_: ActionState, form: FormData): Promise<ActionState> {
+ await requireAdmin();
+ try {
+  const visible=form.get("visible");
+  if(visible!=="true"&&visible!=="false")throw new Error("Choose a visibility.");
+  const client=await createClient();
+  const {error}=await client.rpc("set_review_visibility",{target_review:uuid(form.get("review_id")),visible:visible==="true"});
+  check(error);revalidatePath("/reviews");revalidatePath("/admin/reviews");
+  return {success:"Review visibility saved."};
  }catch(error){return fail(error);}
 }

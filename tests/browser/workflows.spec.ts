@@ -48,7 +48,7 @@ test("customer order has simple messages and one private review with shared phot
  await page.getByRole("button",{name:"Send message",exact:true}).click();
  await expect(page.getByText(`Hello from ${info.project.name}`,{exact:true})).toBeVisible();
  await expect(page.getByRole("dialog",{name:"Please wait",exact:true})).not.toBeVisible();
- const review=page.locator("section").filter({has:page.getByRole("heading",{name:"Private order review",exact:true})});
+ const review=page.locator("section").filter({has:page.getByRole("heading",{name:"Order review",exact:true})});
  // Each test has isolated fixture state; both devices submit their own review.
  {
   await expect(review.getByLabel("Cookies (optional)",{exact:true})).toHaveCount(1);
@@ -58,13 +58,14 @@ test("customer order has simple messages and one private review with shared phot
   await expect(review.getByRole("alert")).toContainText("up to 5 photos total");
   await review.locator('input[type="file"][multiple]').setInputFiles(Array.from({length:5},(_,i)=>({...photo,name:`photo${i}.png`})));
   await expect(review.getByText(/5\/5 photos/)).toBeVisible();
+  await review.getByLabel("Star rating",{exact:true}).selectOption("5");
   await review.getByLabel("Overall order feedback (optional)",{exact:true}).fill("A lovely order");
   await expect(review.getByLabel("Overall order feedback (optional)",{exact:true})).toHaveValue("A lovely order");
   await review.getByLabel("Cookies (optional)",{exact:true}).fill("Delicious");
   await expect(review.getByLabel("Overall order feedback (optional)",{exact:true})).toHaveValue("A lovely order");
-  await review.getByRole("button",{name:"Submit private review"}).click();
+  await review.getByRole("button",{name:"Submit review"}).click();
   await expect(review.getByText("A lovely order",{exact:true})).toBeVisible();
-  await expect(review.getByRole("button",{name:"Submit private review"})).toHaveCount(0);
+  await expect(review.getByRole("button",{name:"Submit review"})).toHaveCount(0);
   await expect(page.getByRole("dialog",{name:"Please wait",exact:true})).not.toBeVisible();
   await expect(review.locator(".content-photo-grid img")).toHaveCount(5);
  }
@@ -233,4 +234,95 @@ test("admin arrows save storefront product order for customers after reload",asy
  await expect(list.locator("li > strong")).toHaveText(["Cookies","Muffins","Brownies"]);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
  await page.goto("/");await expect(page.locator(".product-card h3")).toHaveText(["Cookies","Muffins","Brownies"]);
+});
+
+
+test("variants can be managed by admin and chosen as separate cart lines",async({page,context})=>{
+ await login(context,true);await page.goto("/admin/products");
+ const card=page.locator(".product-admin-grid > section").first();
+ await card.getByText("Edit product",{exact:true}).click();
+ await expect(card.locator(".photo-slot")).toHaveCount(6);
+ await card.getByRole("button",{name:"Add variant",exact:true}).click();
+ await card.getByLabel("Variant 1 name",{exact:true}).fill("Box of 6");
+ await card.getByLabel("Variant 1 price (PHP)",{exact:true}).fill("150.50");
+ await card.getByRole("button",{name:"Add variant",exact:true}).click();
+ await card.getByLabel("Variant 2 name",{exact:true}).fill("Box of 12");
+ await card.getByLabel("Variant 2 price (PHP)",{exact:true}).fill("280");
+ const photo={name:"variant.png",mimeType:"image/png",buffer:await sharp({create:{width:2,height:2,channels:3,background:"#f6b69d"}}).png().toBuffer()};
+ for(let slot=3;slot<=6;slot++)await card.getByLabel(`Add photo ${slot}`,{exact:true}).setInputFiles(photo);
+ await card.getByRole("button",{name:"Save product",exact:true}).click();
+ await expect(card.getByRole("status")).toHaveText("Product saved.");
+ await page.reload();await card.getByText("Edit product",{exact:true}).click();
+ await expect(card.locator(".photo-slot img")).toHaveCount(6);
+ await expect(card.getByLabel("Variant 1 price (PHP)",{exact:true})).toHaveValue("150.50");
+ await expect(card.getByLabel("Variant 2 name",{exact:true})).toHaveValue("Box of 12");
+ // View the catalog as a customer. The fixture stores only synthetic data.
+ await context.clearCookies();await login(context);await page.goto("/");
+ const productCard=page.locator(".product-card").first();
+ await expect(productCard.getByText(/From/)).toContainText("150.50");
+ await expect(productCard.getByRole("button",{name:"Add to cart"})).toBeDisabled();
+ await productCard.getByLabel("Choose an option").selectOption({label:(await productCard.locator("option").nth(1).textContent())!});
+ await productCard.getByRole("button",{name:"Add to cart"}).click();
+ await expect(productCard.getByRole("status")).toHaveText("Box of 6 added to your cart!");
+ await productCard.getByLabel("Choose an option").selectOption({label:(await productCard.locator("option").nth(2).textContent())!});
+ await productCard.getByRole("button",{name:"Add to cart"}).click();
+ await expect(productCard.getByRole("status")).toHaveText("Box of 12 added to your cart!");
+ await page.goto("/cart");await expect(page.locator(".cart-item")).toHaveCount(2);
+ await expect(page.locator(".cart-item").first()).toContainText("Box of 6");
+ await expect(page.locator(".cart-item").last()).toContainText("Box of 12");
+ await expect(page.locator(".summary-total")).toContainText("430.50");
+ await page.locator(".cart-item").first().getByRole("spinbutton").fill("2");
+ await page.locator(".cart-item").first().getByRole("button",{name:"Update",exact:true}).click();
+ await expect(page.locator(".summary-total")).toContainText("581.00");
+ await page.goto("/checkout");await expect(page.locator(".order-line")).toHaveCount(2);
+ await expect(page.locator(".order-line").first()).toContainText("Box of 6");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.goto("/cart");await page.locator(".cart-item").first().getByRole("button",{name:"Remove",exact:true}).click();
+ await expect(page.locator(".cart-item")).toHaveCount(1);
+ await expect(page.locator(".cart-item").first()).toContainText("Box of 12");
+});
+
+
+test("removed variants stay visible as unavailable and can be removed",async({page,context,request})=>{
+ const variant={id:"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",name:"Small",price_centavos:12000};
+ await request.post("http://127.0.0.1:54329/__variants",{data:{variants:[variant]}});
+ await login(context);await page.goto("/");
+ await page.getByLabel("Choose an option").selectOption(variant.id);
+ await page.getByRole("button",{name:"Add to cart",exact:true}).click();
+ await expect(page.getByText("Small added to your cart!",{exact:true})).toBeVisible();
+ await request.post("http://127.0.0.1:54329/__variants",{data:{variants:[],keep_cart:true}});
+ await page.goto("/cart");
+ await expect(page.getByText("Unavailable",{exact:true})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Remove unavailable items first"})).toBeDisabled();
+ await page.getByRole("button",{name:"Remove",exact:true}).click();
+ await expect(page.getByText("Your cart is feeling a little empty",{exact:true})).toBeVisible();
+});
+
+test("report includes every variant quantity and independent count override",async({page,context,request})=>{
+ await request.post("http://127.0.0.1:54329/__variant-report");
+ await login(context,true);await page.goto("/admin/report");
+ const row=page.getByRole("row").filter({has:page.getByRole("cell",{name:"Jamie Baker",exact:true})});
+ await expect(row.getByRole("cell",{name:"3",exact:true})).toBeVisible();
+ await expect(row.getByText("Total: 10",{exact:true})).toBeVisible();
+ await expect(row.getByRole("button",{name:/Edit Cookies \/ Small count.*currently 6/})).toBeVisible();
+ await expect(row.getByRole("button",{name:/Edit Cookies \/ Large count.*currently 4/})).toBeVisible();
+});
+
+
+test("deployed reviews keep ratings and admin-controlled public visibility",async({page,context})=>{
+ await login(context);await page.goto(`/orders/${orderId}`);
+ const review=page.locator("section").filter({has:page.getByRole("heading",{name:"Order review",exact:true})});
+ await review.getByLabel("Star rating",{exact:true}).selectOption("5");
+ await review.getByLabel("Overall order feedback (optional)",{exact:true}).fill("Our review compatibility check");
+ await review.getByRole("button",{name:"Submit review",exact:true}).click();
+ await expect(review.getByLabel("5 out of 5 stars")).toBeVisible();
+ await page.goto("/reviews");await expect(page.getByText("Our review compatibility check",{exact:true})).toHaveCount(0);
+ await context.clearCookies();await login(context,true);await page.goto("/admin/reviews");
+ await expect(page.getByText("Our review compatibility check",{exact:true})).toBeVisible();
+ page.once("dialog",dialog=>dialog.accept());
+ await page.getByRole("button",{name:"Show review",exact:true}).click();
+ await expect(page.getByRole("status").filter({hasText:"Review visibility saved."})).toBeVisible();
+ await page.goto("/reviews");await expect(page.getByText("Our review compatibility check",{exact:true})).toBeVisible();
+ await expect(page.getByLabel("5 out of 5 stars")).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
 });

@@ -127,7 +127,7 @@ Remove-Item Env:PLAYWRIGHT_BASE_URL
 Future changes deploy automatically when pushed to `main`. `vercel deploy --prod --scope brightly-os-projects` is also available from the linked checkout. Reconfirm domain ownership/project links before changes that move production traffic.
 
 
-Product galleries require migration 202610130002_product_photos.sql. Existing photos are backfilled automatically. Product uploads go directly from the authenticated browser to shop-images, up to 5 MB each; three photos do not require a larger Next.js or Vercel request limit.
+Product galleries require migration 202610130002_product_photos.sql. Existing photos are backfilled automatically. Product uploads go directly from the authenticated browser to shop-images, up to 5 MB each; six photos do not require a larger Next.js or Vercel request limit.
 
 
 Apply 202610130004_delivery_address_parts.sql before testing the new registration/account flows. Existing accounts must enter the structured delivery fields in My account before checkout. Coordinate production code rollout with this migration: the old live account form cannot populate the structured address.
@@ -204,3 +204,18 @@ Applied to the existing linked production Supabase project on October 26, 2026. 
 Apply 202610260002_storefront_product_order.sql before deploying the matching catalog queries and Products controls. No new configuration or dependencies are needed. Verify migration preserves existing product fields/timestamps and the visible lineup. Local database checks cover admin/customer/anonymous authorization, stale moves, archive exclusion and default positions for new inserts; desktop/mobile workflow checks exercise up/down persistence and customer catalog order.
 
 Migration applied to the existing production Supabase project. Verified that all original values across ten app tables, including all six products and 21 orders, remain unchanged; existing product order and timestamps are preserved. Local validation passed 40 automated tests, 20 desktop/mobile workflow checks, TypeScript and the production build. Private snapshots are stored under ignored supabase/.temp/migration-backups/202610260002.
+
+
+## Optional variants and six-photo rollout
+
+1. Back up the existing hosted database and capture original product/cart/order values and timestamps. Apply `supabase/migrations/202612050001_product_variants.sql` after all existing migrations, then compare the original fields and row counts. No product conversion or photo reupload is required. This migration was applied to the linked production project on December 5, 2026; see the verification note below.
+2. Deploy the matching app after the migration. Existing single-price clients remain compatible for products without variants. Wait until the matching storefront is live before adding variants, because older clients cannot offer an option selector.
+3. Existing products start with no variants and keep their price, pictures, cart entries and history. Opt in individually in Admin Products. Review the single price when removing all variants. Existing stale cart selections are blocked, never automatically reassigned; placed orders keep their snapshots.
+4. Run `npm test`, `npm run typecheck`, `npm run build`, and `npm run test:workflows-ui`. Variant coverage checks original-field preservation, authorization, independent quantities, current server prices, checkout retries, stale options, compatibility checkout, six-photo limits, and desktop/mobile editor-to-cart/checkout navigation using the isolated fixture. Verify real Storage and customer/admin flows in staging before live use.
+
+No new dependencies, secrets or external services are required. Product uploads still go directly to Storage; six images do not increase the application request-body limit.
+
+
+December 5 hosted setup: migration 202612050001 is applied and all original values across 17 captured datasets match the private backup (seven products, 44 orders, ten reviews). The already-deployed 202611010001 reviews migration was recovered into Git to reconcile local/remote history; no history repair or reapplication was performed. The matching application preserves public reviews, required star ratings, admin visibility and seven-argument message/review submission. Deployment follows the database migration. The Vercel CLI token is expired; the authorized Git push to main uses the existing automatic deployment integration.
+
+Local release validation passed: 48 automated tests, all 28 desktop/mobile workflow checks (including the corrected desktop rating-label rerun), TypeScript and the production build. Existing Next.js dependency security advisories remain outside this feature rollout.

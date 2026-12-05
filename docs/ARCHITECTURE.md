@@ -89,3 +89,15 @@ Active admin lists and overview query archived_at IS NULL; the orders page offer
 The database owns the shared product lineup. Home and Admin Products sort by display_order, created_at descending and UUID. StorefrontProductOrder renders active products with small Server Action forms; moveStorefrontProduct verifies admin access and delegates neighbor/concurrency validation to the restricted RPC. Each successful move revalidates storefront and Products. No drag library, local-only ordering, or extra service is required.
 
 Order-control disclosure styling is scoped to admin-order-controls so compact spacing and custom aligned chevrons do not alter other details elements.
+
+
+## Optional variants
+
+Product configuration owns its optional bounded `variants` JSON array. This keeps variant name/price edits atomic with ordinary product saves and retains existing product identity, price and gallery. The editor owns draft names/prices; the server validates money and IDs, and the database constraint enforces the same persisted bounds. Photos and item count are product-wide.
+
+AddToCart owns only the current option selection and sends its ID to the existing same-origin cart endpoint. Cart identity is customer/product/variant key; the empty key preserves existing products. Shared product-variant helpers render names, current prices and stale-selection availability in cart/checkout. Database RPCs revalidate the selection under product locks and own authoritative totals. Order titles/prices and variant IDs are snapshots, independent of later catalog edits. Reports aggregate multiple lines per product while allowing separate count overrides; reviews remain keyed by product.
+
+This repository uses Supabase migrations as its database implementation; there is no `src/db/database.ts` POS database module.
+
+
+The hosted reviews migration (202611010001) was recovered from remote history during rollout. The app uses the seven-argument submit_order_content wrapper for both messages and reviews, passing null for message ratings. /reviews reads only published_reviews; it never selects the private review table. /admin/reviews uses session-scoped, administrator-authorized queries and visibility RPCs. Public photo signing remains subject to the existing published-photo Storage policy. This compatibility work preserves the already-live reviews behavior while deploying variants.

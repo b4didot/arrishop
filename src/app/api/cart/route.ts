@@ -6,7 +6,7 @@ export async function POST(request:Request) {
  try{
   const body=await request.json();
   const client=await createClient();
-  const {data,error}=await client.rpc("change_cart_item",{target_product:uuid(body.productId),desired_quantity:1,add_to_existing:true});
+  const {data,error}=await client.rpc("change_cart_item",{target_product:uuid(body.productId),desired_quantity:1,add_to_existing:true,selected_variant:body.variantId == null ? "" : uuid(body.variantId)});
   if(error){
    const unauthenticated=["42501","28000","PGRST301","PGRST302"].includes(error.code)||error.message==="Please log in first.";
    return Response.json({error:unauthenticated?"Please log in first.":error.code==="P0001"?error.message:"We couldn't add this item. Please try again."},{status:unauthenticated?401:400});
