@@ -27,7 +27,7 @@ Money displays in Philippine Peso and dates in Philippine local time. Excluded f
 ## Current behavior and limits
 
 - Empty/unavailable catalogs display an honest coming-soon state. No demo products, fake receipts, or fake authenticated sessions are created.
-- Cart quantities range from 1 to 99 per product/variant, with up to 100 different cart lines. Removing an archived/unavailable cart item remains possible.
+- Cart quantities range from 1 to 99 per product/variant, with up to 100 different cart lines. Each cart line has a Remove all control that opens a confirmation modal before deleting that line, including every quantity of the selected product or variant. Removing an archived/unavailable cart item remains possible.
 - Checkout requires complete delivery details and a configured payment QR. It uses product prices from the database, ignores client totals, and clears the purchased cart atomically.
 - Checkout requires a carrier choice before the order is placed. J&T (JNT) adds a fixed ₱99 shipping line to the amount paid through the shop QR. Lalamove shipping is paid separately by the customer and is excluded from the shop payment total. The selected carrier and charge appear in customer and administrator order details.
 - Confirmation requires an actual received amount covering the order total. Underpayment must be rejected with a customer-visible explanation; receipt resubmission stays on the same order.
@@ -36,7 +36,7 @@ Money displays in Philippine Peso and dates in Philippine local time. Excluded f
 - QR replacement affects current payment instructions for all orders. Payment submissions, order snapshots, and history remain preserved.
 - Receipt links are private signed links that expire after five minutes; refresh the order page for new links.
 - Product creation requires a photo. Products can be edited, made unavailable, archived, or restored. Replaced asset paths remain distinct.
-- Forms disable repeated submission while pending, show errors/success feedback, and confirm order placement, receipt submission, payment review, fulfillment changes, cancellation, archival, and payment-setting changes.
+- Forms disable repeated submission while pending, show errors/success feedback, and confirm order placement, cart line removal, receipt submission, payment review, fulfillment changes, cancellation, archival, and payment-setting changes.
 - Pending page navigation and data actions display a centered cream rectangle with a spinner and the two-word message “Please wait.” A subtle backdrop and modal focus prevent interaction with the page while loading; scrolling is locked and Escape does not dismiss the loader.
 - Loading coverage includes customer/admin navigation and pagination, authentication and password recovery, profile edits, cart changes, checkout, receipt/product/QR uploads, product availability/archive edits, payment decisions, fulfillment/cancellation, internal notes, logout, admin order filters, and error-page retries. The loader clears after completion or failure so normal validation/error feedback remains usable.
 

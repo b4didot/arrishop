@@ -28,7 +28,7 @@ No service-role key is required by ordinary customer/admin requests; scheduled e
 
 The storefront leads directly with the live baked-goods catalog and retains its pastel visual style. Bakery-themed Lucide icons decorate the brand, placeholders, and auth page. Missing database configuration and empty catalogs show friendly unavailable/empty states without fabricated products or orders.
 
-The server-rendered header supplies the fixed cart link and sums persisted cart quantities for its badge. Existing layout revalidation refreshes that count after cart/checkout mutations. `PaymentReview` owns only the transient confirm/reject choice; the existing server action and database RPC still own payment review. The administrator detail page shows review and subsequent fulfillment in a single panel based on the persisted order status.
+The server-rendered header supplies the fixed cart link and sums persisted cart quantities for its badge. Existing layout revalidation refreshes that count after cart/checkout mutations. `CartRemoveForm` owns only the confirmation modal for deleting a cart line; the existing `updateCart` action and database RPC still remove the persisted quantity. `PaymentReview` owns only the transient confirm/reject choice; the existing server action and database RPC still own payment review. The administrator detail page shows review and subsequent fulfillment in a single panel based on the persisted order status.
 
 `LoadingProvider` in the root layout owns transient UI request signals. Each pending source registers a React-generated identifier and removes its signal on completion or unmount; another pending request keeps the page locked. No persisted data or database rules are changed by loading states.
 

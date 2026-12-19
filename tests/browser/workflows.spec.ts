@@ -277,7 +277,14 @@ test("variants can be managed by admin and chosen as separate cart lines",async(
  await page.goto("/checkout");await expect(page.locator(".order-line")).toHaveCount(2);
  await expect(page.locator(".order-line").first()).toContainText("Box of 6");
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
- await page.goto("/cart");await page.locator(".cart-item").first().getByRole("button",{name:"Remove",exact:true}).click();
+ await page.goto("/cart");await page.locator(".cart-item").first().getByRole("button",{name:"Remove all",exact:true}).click();
+ const removeDialog=page.getByRole("dialog",{name:"Remove all of this item?",exact:true});
+ await expect(removeDialog).toBeVisible();
+ await removeDialog.getByRole("button",{name:"Keep in cart",exact:true}).click();
+ await expect(removeDialog).not.toBeVisible();
+ await expect(page.locator(".cart-item")).toHaveCount(2);
+ await page.locator(".cart-item").first().getByRole("button",{name:"Remove all",exact:true}).click();
+ await page.getByRole("dialog",{name:"Remove all of this item?",exact:true}).getByRole("button",{name:"Remove all",exact:true}).click();
  await expect(page.locator(".cart-item")).toHaveCount(1);
  await expect(page.locator(".cart-item").first()).toContainText("Box of 12");
 });
@@ -294,7 +301,8 @@ test("removed variants stay visible as unavailable and can be removed",async({pa
  await page.goto("/cart");
  await expect(page.getByText("Unavailable",{exact:true})).toBeVisible();
  await expect(page.getByRole("button",{name:"Remove unavailable items first"})).toBeDisabled();
- await page.getByRole("button",{name:"Remove",exact:true}).click();
+ await page.getByRole("button",{name:"Remove all",exact:true}).click();
+ await page.getByRole("dialog",{name:"Remove all of this item?",exact:true}).getByRole("button",{name:"Remove all",exact:true}).click();
  await expect(page.getByText("Your cart is feeling a little empty",{exact:true})).toBeVisible();
 });
 
