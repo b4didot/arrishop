@@ -20,11 +20,11 @@ export function CartRemoveForm({ productId, variantKey, title, quantity }: { pro
     <dialog ref={dialog} className="confirm-dialog" aria-labelledby={titleId} onCancel={() => setOpen(false)} onClose={() => setOpen(false)}>
       <h2 id={titleId}>Remove all of this item?</h2>
       <p>{quantity > 1 ? `This will remove all ${quantity} of ${title} from your cart.` : `This will remove ${title} from your cart.`}</p>
-      <ActionForm action={updateCart} className="product-add">
+      <ActionForm action={updateCart} className="confirm-dialog-form">
         <input type="hidden" name="product_id" value={productId} />
         <input type="hidden" name="variant_key" value={variantKey} />
         <input type="hidden" name="quantity" value="0" />
-        <div className="media-picker">
+        <div className="confirm-dialog-actions">
           <button type="button" className="button button-soft" onClick={() => setOpen(false)}>Keep in cart</button>
           <SubmitButton className="button button-danger">Remove all</SubmitButton>
         </div>

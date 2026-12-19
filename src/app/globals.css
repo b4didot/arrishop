@@ -217,6 +217,9 @@ img { max-width: 100%; }
 .report-dialog::backdrop, .confirm-dialog::backdrop { background:#392b2366; }
 .report-dialog p, .confirm-dialog p { margin-block:14px; }
 .confirm-dialog h2 { font-size:24px; margin-bottom:8px; }
+.confirm-dialog-form .form-fields { gap:12px; }
+.confirm-dialog-actions { display:flex; justify-content:flex-end; align-items:center; gap:8px; flex-wrap:nowrap; }
+.confirm-dialog-actions .button { width:auto; white-space:nowrap; }
 @media(max-width:560px) {
  .admin-calendar-grid .calendar-day { min-height:50px; }
  .report-panel { padding:12px; }
