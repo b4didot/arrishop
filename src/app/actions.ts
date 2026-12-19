@@ -94,7 +94,7 @@ export async function updateCart(_: ActionState, form: FormData): Promise<Action
   await requireUser("/cart");
   try {
     const client = await createClient();
-    const { error } = await client.rpc("set_cart_item", { target_product: uuid(form.get("product_id")), desired_quantity: quantity(form.get("quantity"), true), selected_variant: String(form.get("variant_key") ?? "") });
+    const { error } = await client.rpc("set_cart_item", { target_product: uuid(form.get("product_id")), desired_quantity: quantity(form.get("quantity"), true), add_to_existing: false, selected_variant: String(form.get("variant_key") ?? "") });
     dbCheck(error); revalidatePath("/", "layout");
     return { success: "Your cart is updated." };
   } catch (error) { return failure(error); }
